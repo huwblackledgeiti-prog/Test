@@ -57,11 +57,6 @@
   .cap-wheel .arc.on text,
   .cap-wheel .arc:focus-visible text { fill: #fff; }
 
-  /* Top and bottom boxes */
-  .cap-wheel .box .base { fill: #13213a; stroke: #2f4360; stroke-width: 1.5; }
-  .cap-wheel .box text { fill: #fff; font-size: 29px; letter-spacing: .5px; dominant-baseline: central; }
-  .cap-wheel .box .icon { stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
   /* Centre */
   .cap-wheel .hub-title { fill: #fff; font-size: 26px; font-weight: 700; text-anchor: middle; }
   .cap-wheel .hub-item { fill: #fff; font-size: 19px; text-anchor: middle; }
@@ -93,15 +88,10 @@
   ];
 
   var RING = [
-    { label: "ENGINEER & DESIGN", href: "#engineer-design",  colour: "#2f7d4f", from: 180, to: 270, labelAt: 218 },
-    { label: "BUILD & DELIVER",   href: "#build-deliver",    colour: "#0d7c8c", from: 270, to: 360, labelAt: 322 },
-    { label: "SUPPORT & SUSTAIN", href: "#support-sustain",  colour: "#1f62a8", from: 0,   to: 90,  labelAt: 38 },
-    { label: "CONSULT & ADVISE",  href: "#consult-advise",   colour: "#4d7f1f", from: 90,  to: 180, labelAt: 142 }
-  ];
-
-  var BOXES = [
-    { label: "ENTERPRISE",        href: "#enterprise",        colour: "#24508f", y: 4,   w: 352, icon: "ideas",   dy: -8 },
-    { label: "INDUSTRIAL ASSETS", href: "#industrial-assets", colour: "#24508f", y: 838, w: 392, icon: "factory", dy: 8 }
+    { label: "ENGINEER & DESIGN", href: "#engineer-design",  colour: "#2f7d4f", from: 180, to: 270 },
+    { label: "BUILD & DELIVER",   href: "#build-deliver",    colour: "#0d7c8c", from: 270, to: 360 },
+    { label: "SUPPORT & SUSTAIN", href: "#support-sustain",  colour: "#1f62a8", from: 0,   to: 90 },
+    { label: "CONSULT & ADVISE",  href: "#consult-advise",   colour: "#4d7f1f", from: 90,  to: 180 }
   ];
 
   var HUB = { title: ["Operational", "Outcomes"], items: ["Safety", "Security", "Assurance", "Sustainability", "Productivity", "Reliability"] };
@@ -119,9 +109,7 @@
     tap:      '<path d="M22 12a10 10 0 0 1 16 0"/><path d="M26 36V16a4 4 0 0 1 8 0v16M34 30a4 4 0 0 1 8 0v3M42 33a4 4 0 0 1 8 0v7c0 10-6 16-14 16h-3c-6 0-9-3-13-8l-6-8a3.5 3.5 0 0 1 5.5-4.5L26 37"/>',
     shield:   '<path d="M30 5l21 8v15c0 14-9 23-21 27C18 51 9 42 9 28V13z"/><path d="M30 11l15 6v11c0 10-6 17-15 20-9-3-15-10-15-20V17z" opacity=".6"/><path d="M22 29l6 6 11-12"/>',
     flow:     '<rect x="22" y="5" width="16" height="10" rx="1"/><path d="M30 15v6M30 21l6 6-6 6-6-6zM24 27H13v11M36 27h11v11M30 33v5"/><circle cx="13" cy="43" r="4"/><circle cx="30" cy="43" r="4"/><circle cx="47" cy="43" r="4"/>',
-    network:  '<path d="M20 22l8-7M40 22l-8-7M17 29l6 9M43 29l-6 9M29 45h3M23 26h14"/><circle cx="16" cy="24" r="6"/><circle cx="30" cy="11" r="6"/><circle cx="44" cy="24" r="6"/><circle cx="23" cy="44" r="6"/><circle cx="38" cy="44" r="6"/><circle cx="30" cy="9.5" r="1.6"/><path d="M27 14a3 3 0 0 1 6 0"/><circle cx="16" cy="22.5" r="1.6"/><path d="M13 27a3 3 0 0 1 6 0"/><circle cx="44" cy="22.5" r="1.6"/><path d="M41 27a3 3 0 0 1 6 0"/><circle cx="23" cy="42.5" r="1.6"/><path d="M20 47a3 3 0 0 1 6 0"/><circle cx="38" cy="42.5" r="1.6"/><path d="M35 47a3 3 0 0 1 6 0"/>',
-    ideas:    '<path d="M24 20a6 6 0 1 1 12 0c0 3-2 4-3 6v2h-6v-2c-1-2-3-3-3-6zM27 31h6M30 6v3M20 10l2 2M40 10l-2 2"/><circle cx="16" cy="38" r="4"/><circle cx="30" cy="38" r="4"/><circle cx="44" cy="38" r="4"/><path d="M8 52c0-5 4-8 8-8s8 3 8 8M22 52c0-5 4-8 8-8s8 3 8 8M36 52c0-5 4-8 8-8s8 3 8 8"/>',
-    factory:  '<path d="M4 54V30l12 8v-8l12 8v-8l12 8V18h8v-6h6v42z"/><path d="M40 12c2-4 6-4 8-2s6 2 8-1"/><rect x="10" y="44" width="6" height="5"/><rect x="22" y="44" width="6" height="5"/><rect x="34" y="44" width="6" height="5"/>'
+    network:  '<path d="M20 22l8-7M40 22l-8-7M17 29l6 9M43 29l-6 9M29 45h3M23 26h14"/><circle cx="16" cy="24" r="6"/><circle cx="30" cy="11" r="6"/><circle cx="44" cy="24" r="6"/><circle cx="23" cy="44" r="6"/><circle cx="38" cy="44" r="6"/><circle cx="30" cy="9.5" r="1.6"/><path d="M27 14a3 3 0 0 1 6 0"/><circle cx="16" cy="22.5" r="1.6"/><path d="M13 27a3 3 0 0 1 6 0"/><circle cx="44" cy="22.5" r="1.6"/><path d="M41 27a3 3 0 0 1 6 0"/><circle cx="23" cy="42.5" r="1.6"/><path d="M20 47a3 3 0 0 1 6 0"/><circle cx="38" cy="42.5" r="1.6"/><path d="M35 47a3 3 0 0 1 6 0"/>'
   };
 
   function rad(d) { return d * Math.PI / 180; }
@@ -233,17 +221,6 @@
   y += 2;
   HUB.items.forEach(function (line) {
     el("text", { "class": "hub-item", x: C, y: y }, hub).textContent = line; y += 25;
-  });
-
-  // Boxes
-  BOXES.forEach(function (b) {
-    var a = link(svg, "box", b.href, b.label, b.colour, 0, b.dy);
-    var x = C - b.w / 2;
-    el("rect", { "class": "base", x: x, y: b.y, width: b.w, height: 88, rx: 6 }, a);
-    el("rect", { "class": "tint", x: x, y: b.y, width: b.w, height: 88, rx: 6 }, a);
-    var g = el("g", { "class": "icon", transform: "translate(" + (x + 22) + " " + (b.y + 14) + ") scale(1)" }, a);
-    g.innerHTML = ICONS[b.icon];
-    el("text", { x: x + 92, y: b.y + 46 }, a).textContent = b.label;
   });
 
   document.getElementById("cap-wheel").appendChild(svg);
