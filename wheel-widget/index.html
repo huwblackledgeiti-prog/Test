@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capability Wheel</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  /* ---------- Widget styles (copy this block into your site) ---------- */
+  .cap-wheel {
+    width: min(92vw, 760px);
+    aspect-ratio: 1;
+  }
+  .cap-wheel svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  .cap-wheel a { cursor: pointer; outline: none; }
+
+  /* Shared pop-out behaviour */
+  .cap-wheel .pop {
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), filter .35s ease;
+  }
+  .cap-wheel .pop.on,
+  .cap-wheel .pop:focus-visible {
+    transform: translate(var(--dx), var(--dy));
+    filter: drop-shadow(0 10px 14px rgba(8, 20, 35, .45));
+  }
+  .cap-wheel .tint {
+    fill: var(--c);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  .cap-wheel .pop.on .tint,
+  .cap-wheel .pop:focus-visible .tint { opacity: 1; }
+
+  /* Inner segments */
+  .cap-wheel .seg .base { fill: #2c3e4a; stroke: #46596a; stroke-width: 1.5; }
+  .cap-wheel .seg text { fill: #fff; font-size: 23px; text-anchor: middle; letter-spacing: .3px; }
+  .cap-wheel .seg .icon { stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cap-wheel svg:has(.seg.on) .seg:not(.on) .base { fill: #253540; }
+
+  /* Outer ring arcs */
+  .cap-wheel .arc .base { fill: url(#capRingGrad); }
+  .cap-wheel .arc text { fill: #1b2a4a; font-size: 27px; letter-spacing: 1px; transition: fill .3s ease; }
+  .cap-wheel .arc.on text,
+  .cap-wheel .arc:focus-visible text { fill: #fff; }
+
+  /* Top and bottom boxes */
+  .cap-wheel .box .base { fill: #13213a; stroke: #2f4360; stroke-width: 1.5; }
+  .cap-wheel .box text { fill: #fff; font-size: 29px; letter-spacing: .5px; dominant-baseline: central; }
+  .cap-wheel .box .icon { stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Centre */
+  .cap-wheel .hub-title { fill: #fff; font-size: 26px; font-weight: 700; text-anchor: middle; }
+  .cap-wheel .hub-item { fill: #fff; font-size: 19px; text-anchor: middle; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cap-wheel .pop, .cap-wheel .tint { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Widget mount point -->
+<div class="cap-wheel" id="cap-wheel"></div>
+
+<script>
+(function () {
+  /* ================= CONFIG: edit labels, links and hover colours here ================= */
+  var LINK_TARGET = "_self"; // use "_blank" to open links in a new tab
+
+  var SEGMENTS = [ // angles in degrees, 0 = 3 o'clock, clockwise
+    { lines: ["INDUSTRIAL", "INTELLIGENCE"],  href: "#industrial-intelligence", colour: "#6a4fd8", from: -135, to: -90, icon: "brain" },
+    { lines: ["AUTONOMOUS", "SYSTEMS"],       href: "#autonomous-systems",      colour: "#1f6fd1", from: -90,  to: -45, icon: "autonomy" },
+    { lines: ["DIGITAL TWINS &", "SIMULATION"], href: "#digital-twins",         colour: "#00829e", from: -45,  to: 0,   icon: "cube" },
+    { lines: ["OPERATIONS", "MANAGEMENT"],    href: "#operations-management",   colour: "#12805f", from: 0,    to: 45,  icon: "worker" },
+    { lines: ["AUTOMATION &", "CONTROL"],     href: "#automation-control",      colour: "#b85c00", from: 45,   to: 90,  icon: "tap" },
+    { lines: ["SAFETY &", "SECURITY"],        href: "#safety-security",         colour: "#c0392b", from: 90,   to: 135, icon: "shield" },
+    { lines: ["DATA", "PLATFORMS"],           href: "#data-platforms",          colour: "#a8327f", from: 135,  to: 180, icon: "flow" },
+    { lines: ["IT / OT", "INTEGRATION"],      href: "#it-ot-integration",       colour: "#3d4fb8", from: 180,  to: 225, icon: "network" }
+  ];
+
+  var RING = [
+    { label: "ENGINEER & DESIGN", href: "#engineer-design",  colour: "#2f7d4f", from: 180, to: 270, labelAt: 218 },
+    { label: "BUILD & DELIVER",   href: "#build-deliver",    colour: "#0d7c8c", from: 270, to: 360, labelAt: 322 },
+    { label: "SUPPORT & SUSTAIN", href: "#support-sustain",  colour: "#1f62a8", from: 0,   to: 90,  labelAt: 38 },
+    { label: "CONSULT & ADVISE",  href: "#consult-advise",   colour: "#4d7f1f", from: 90,  to: 180, labelAt: 142 }
+  ];
+
+  var BOXES = [
+    { label: "ENTERPRISE",        href: "#enterprise",        colour: "#24508f", y: 4,   w: 352, icon: "ideas",   dy: -8 },
+    { label: "INDUSTRIAL ASSETS", href: "#industrial-assets", colour: "#24508f", y: 838, w: 392, icon: "factory", dy: 8 }
+  ];
+
+  var HUB = { title: ["Operational", "Outcomes"], items: ["Safety", "Security", "Assurance", "Sustainability", "Productivity", "Reliability"] };
+  /* ==================================================================================== */
+
+  var NS = "http://www.w3.org/2000/svg";
+  var C = 465, R_HUB = 142, R_SEG = 392, R_RING = 458;
+  var POP_SEG = 22, POP_RING = 10;
+
+  var ICONS = {
+    brain:    '<path d="M38 54v-8h5a4 4 0 0 0 4-4v-6l4-1-4-8C47 16 39 8 28 8S8 16 8 28c0 7 3 12 8 16v10"/><path d="M20 16v7h7M27 23l6 6M16 31h8v8M33 35v6M27 23v-7"/><circle cx="20" cy="15" r="2"/><circle cx="27" cy="15" r="2"/><circle cx="34" cy="30" r="2"/><circle cx="24" cy="40" r="2"/><circle cx="33" cy="42" r="2"/>',
+    autonomy: '<rect x="12" y="8" width="36" height="44" rx="3"/><path d="M8 18h4M8 30h4M8 42h4M48 18h4M48 30h4M48 42h4"/><path d="M18 15l7 7M25 15l-7 7M35 38l7 7M42 38l-7 7"/><circle cx="21" cy="41" r="4"/><path d="M25 37c8-2 13-8 13-18M34 22l4-4 4 4"/>',
+    cube:     '<path d="M30 6l22 11v26L30 54 8 43V17z"/><path d="M8 17l22 11 22-11M30 28v26"/><path d="M8 43l22-11 22 11M30 6v26" stroke-dasharray="3 4" opacity=".55"/>',
+    worker:   '<path d="M18 24a12 12 0 0 1 24 0M14 25h32M27 12v6M33 12v6"/><path d="M20 27c0 7 4 12 10 12s10-5 10-12"/><path d="M10 56c0-10 8-16 20-16s20 6 20 16"/><path d="M23 41l7 15 7-15M16 48v8M44 48v8"/>',
+    tap:      '<path d="M22 12a10 10 0 0 1 16 0"/><path d="M26 36V16a4 4 0 0 1 8 0v16M34 30a4 4 0 0 1 8 0v3M42 33a4 4 0 0 1 8 0v7c0 10-6 16-14 16h-3c-6 0-9-3-13-8l-6-8a3.5 3.5 0 0 1 5.5-4.5L26 37"/>',
+    shield:   '<path d="M30 5l21 8v15c0 14-9 23-21 27C18 51 9 42 9 28V13z"/><path d="M30 11l15 6v11c0 10-6 17-15 20-9-3-15-10-15-20V17z" opacity=".6"/><path d="M22 29l6 6 11-12"/>',
+    flow:     '<rect x="22" y="5" width="16" height="10" rx="1"/><path d="M30 15v6M30 21l6 6-6 6-6-6zM24 27H13v11M36 27h11v11M30 33v5"/><circle cx="13" cy="43" r="4"/><circle cx="30" cy="43" r="4"/><circle cx="47" cy="43" r="4"/>',
+    network:  '<path d="M20 22l8-7M40 22l-8-7M17 29l6 9M43 29l-6 9M29 45h3M23 26h14"/><circle cx="16" cy="24" r="6"/><circle cx="30" cy="11" r="6"/><circle cx="44" cy="24" r="6"/><circle cx="23" cy="44" r="6"/><circle cx="38" cy="44" r="6"/><circle cx="30" cy="9.5" r="1.6"/><path d="M27 14a3 3 0 0 1 6 0"/><circle cx="16" cy="22.5" r="1.6"/><path d="M13 27a3 3 0 0 1 6 0"/><circle cx="44" cy="22.5" r="1.6"/><path d="M41 27a3 3 0 0 1 6 0"/><circle cx="23" cy="42.5" r="1.6"/><path d="M20 47a3 3 0 0 1 6 0"/><circle cx="38" cy="42.5" r="1.6"/><path d="M35 47a3 3 0 0 1 6 0"/>',
+    ideas:    '<path d="M24 20a6 6 0 1 1 12 0c0 3-2 4-3 6v2h-6v-2c-1-2-3-3-3-6zM27 31h6M30 6v3M20 10l2 2M40 10l-2 2"/><circle cx="16" cy="38" r="4"/><circle cx="30" cy="38" r="4"/><circle cx="44" cy="38" r="4"/><path d="M8 52c0-5 4-8 8-8s8 3 8 8M22 52c0-5 4-8 8-8s8 3 8 8M36 52c0-5 4-8 8-8s8 3 8 8"/>',
+    factory:  '<path d="M4 54V30l12 8v-8l12 8v-8l12 8V18h8v-6h6v42z"/><path d="M40 12c2-4 6-4 8-2s6 2 8-1"/><rect x="10" y="44" width="6" height="5"/><rect x="22" y="44" width="6" height="5"/><rect x="34" y="44" width="6" height="5"/>'
+  };
+
+  function rad(d) { return d * Math.PI / 180; }
+  function pt(r, d) { return [C + r * Math.cos(rad(d)), C + r * Math.sin(rad(d))]; }
+  function f(n) { return Math.round(n * 100) / 100; }
+  function sector(r0, r1, a0, a1) {
+    var p1 = pt(r1, a0), p2 = pt(r1, a1), p3 = pt(r0, a1), p4 = pt(r0, a0);
+    var big = (a1 - a0) > 180 ? 1 : 0;
+    return "M" + f(p1[0]) + " " + f(p1[1]) +
+      " A" + r1 + " " + r1 + " 0 " + big + " 1 " + f(p2[0]) + " " + f(p2[1]) +
+      " L" + f(p3[0]) + " " + f(p3[1]) +
+      " A" + r0 + " " + r0 + " 0 " + big + " 0 " + f(p4[0]) + " " + f(p4[1]) + " Z";
+  }
+  function arcPath(r, a0, a1, clockwise) {
+    var s = pt(r, clockwise ? a0 : a1), e = pt(r, clockwise ? a1 : a0);
+    return "M" + f(s[0]) + " " + f(s[1]) + " A" + r + " " + r + " 0 0 " + (clockwise ? 1 : 0) + " " + f(e[0]) + " " + f(e[1]);
+  }
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function link(parent, cls, href, label, colour, dx, dy) {
+    var a = el("a", { "class": "pop " + cls, href: href, target: LINK_TARGET, "aria-label": label }, parent);
+    a.style.setProperty("--c", colour);
+    a.style.setProperty("--dx", f(dx) + "px");
+    a.style.setProperty("--dy", f(dy) + "px");
+    raiseOnHover(a);
+    return a;
+  }
+
+  // Pointer hover: lift the item above everything else, then pop it out.
+  // A placeholder keeps its original place so it can drop back once settled.
+  function raiseOnHover(a) {
+    var home = document.createComment("");
+    a.addEventListener("pointerenter", function () {
+      if (a.parentNode && a !== svg.lastChild) {
+        if (!home.parentNode) a.parentNode.insertBefore(home, a);
+        svg.appendChild(a);
+        a.getBoundingClientRect(); // commit resting state so the pop animates
+      }
+      a.classList.add("on");
+    });
+    a.addEventListener("pointerleave", function () {
+      a.classList.remove("on");
+      setTimeout(function () {
+        if (!a.classList.contains("on") && home.parentNode) home.parentNode.replaceChild(a, home);
+      }, 400);
+    });
+  }
+
+  var svg = el("svg", { viewBox: "-20 -20 970 970", role: "img", "aria-label": "Capability wheel" });
+  var defs = el("defs", {}, svg);
+  defs.innerHTML =
+    '<linearGradient id="capRingGrad" gradientUnits="userSpaceOnUse" x1="80" y1="860" x2="860" y2="80">' +
+      '<stop offset="0" stop-color="#9be58c"/><stop offset=".55" stop-color="#6fd8a8"/><stop offset="1" stop-color="#4cc6c8"/></linearGradient>' +
+    '<radialGradient id="capHubGrad" cx="45%" cy="40%" r="65%">' +
+      '<stop offset="0" stop-color="#1bb0f0"/><stop offset="1" stop-color="#0a88cc"/></radialGradient>' +
+    '<filter id="capShadow" x="-20%" y="-20%" width="140%" height="140%">' +
+      '<feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#06121d" flood-opacity=".55"/></filter>';
+
+  // Outer ring
+  var ringLayer = el("g", {}, svg);
+  el("circle", { cx: C, cy: C, r: R_RING, fill: "url(#capRingGrad)" }, ringLayer);
+  RING.forEach(function (r, i) {
+    var mid = (r.from + r.to) / 2;
+    var a = link(ringLayer, "arc", r.href, r.label, r.colour, POP_RING * Math.cos(rad(mid)), POP_RING * Math.sin(rad(mid)));
+    var d = sector(R_SEG, R_RING, r.from, r.to);
+    el("path", { "class": "base", d: d }, a);
+    el("path", { "class": "tint", d: d }, a);
+    var upper = Math.sin(rad(mid)) < 0;
+    var id = "capArc" + i;
+    el("path", { id: id, d: arcPath(upper ? 415 : 435, r.from, r.to, upper), fill: "none" }, defs);
+    var t = el("text", { "text-anchor": "middle" }, a);
+    var at = r.labelAt != null ? r.labelAt : mid;
+    var pct = (upper ? at - r.from : r.to - at) / (r.to - r.from) * 100;
+    var tp = el("textPath", { href: "#" + id, startOffset: f(pct) + "%" }, t);
+    tp.textContent = r.label;
+  });
+
+  // Dark disc behind segments
+  el("circle", { cx: C, cy: C, r: R_SEG, fill: "#2c3e4a" }, svg);
+
+  // Segments
+  var segLayer = el("g", {}, svg);
+  SEGMENTS.forEach(function (s) {
+    var mid = (s.from + s.to) / 2;
+    var a = link(segLayer, "seg", s.href, s.lines.join(" "), s.colour, POP_SEG * Math.cos(rad(mid)), POP_SEG * Math.sin(rad(mid)));
+    var d = sector(R_HUB - 4, R_SEG, s.from, s.to);
+    el("path", { "class": "base", d: d }, a);
+    el("path", { "class": "tint", d: d }, a);
+    var c = pt(s.r || 262, mid);
+    var g = el("g", { "class": "icon", transform: "translate(" + f(c[0] - 27) + " " + f(c[1] - 82) + ") scale(.9)" }, a);
+    g.innerHTML = ICONS[s.icon];
+    s.lines.forEach(function (line, i) {
+      var t = el("text", { x: f(c[0]), y: f(c[1] + 4 + i * 30) }, a);
+      t.textContent = line;
+    });
+  });
+
+  // Hub
+  var hub = el("g", { "aria-hidden": "true" }, svg);
+  el("circle", { cx: C, cy: C, r: R_HUB, fill: "url(#capHubGrad)", filter: "url(#capShadow)" }, hub);
+  var y = C - 92;
+  HUB.title.forEach(function (line) {
+    el("text", { "class": "hub-title", x: C, y: y }, hub).textContent = line; y += 32;
+  });
+  y += 2;
+  HUB.items.forEach(function (line) {
+    el("text", { "class": "hub-item", x: C, y: y }, hub).textContent = line; y += 25;
+  });
+
+  // Boxes
+  BOXES.forEach(function (b) {
+    var a = link(svg, "box", b.href, b.label, b.colour, 0, b.dy);
+    var x = C - b.w / 2;
+    el("rect", { "class": "base", x: x, y: b.y, width: b.w, height: 88, rx: 6 }, a);
+    el("rect", { "class": "tint", x: x, y: b.y, width: b.w, height: 88, rx: 6 }, a);
+    var g = el("g", { "class": "icon", transform: "translate(" + (x + 22) + " " + (b.y + 14) + ") scale(1)" }, a);
+    g.innerHTML = ICONS[b.icon];
+    el("text", { x: x + 92, y: b.y + 46 }, a).textContent = b.label;
+  });
+
+  document.getElementById("cap-wheel").appendChild(svg);
+})();
+</script>
+</body>
+</html>
